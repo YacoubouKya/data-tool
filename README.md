@@ -75,7 +75,7 @@ docs/                       Exemple de dictionnaire de données, captures d'écr
 
 ## Installation locale
 
-Python 3.11 recommandé.
+Python 3.13 (version utilisée par le déploiement).
 
 ```bash
 python -m venv .venv
