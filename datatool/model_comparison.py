@@ -60,7 +60,7 @@ class ModelComparator:
                 return {
                     "Random Forest": RandomForestClassifier(n_estimators=50, max_depth=10, random_state=42, n_jobs=-1),
                     "Gradient Boosting": GradientBoostingClassifier(n_estimators=50, max_depth=3, random_state=42),
-                    "Logistic Regression": LogisticRegression(max_iter=500, random_state=42, n_jobs=-1),
+                    "Logistic Regression": LogisticRegression(max_iter=500, random_state=42),
                     "Decision Tree": DecisionTreeClassifier(max_depth=10, random_state=42),
                     "AdaBoost": AdaBoostClassifier(n_estimators=30, random_state=42),
                     "Extra Trees": ExtraTreesClassifier(n_estimators=50, max_depth=10, random_state=42, n_jobs=-1),
@@ -73,7 +73,7 @@ class ModelComparator:
                 return {
                     "Random Forest": RandomForestClassifier(random_state=42, n_jobs=-1),
                     "Gradient Boosting": GradientBoostingClassifier(random_state=42),
-                    "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42, n_jobs=-1),
+                    "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42),
                     "Decision Tree": DecisionTreeClassifier(random_state=42),
                     "AdaBoost": AdaBoostClassifier(random_state=42),
                     "Extra Trees": ExtraTreesClassifier(random_state=42, n_jobs=-1),
