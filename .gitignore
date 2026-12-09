@@ -52,3 +52,6 @@ desktop.ini
 
 # Logs
 *.log
+
+# Cache local des données de démonstration
+data/
