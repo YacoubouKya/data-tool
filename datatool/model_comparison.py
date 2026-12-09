@@ -152,11 +152,13 @@ class ModelComparator:
 
             # Métriques
             if self.task == "classification":
-                metrics_result = metrics.classification_metrics(y_test, y_pred)
-                primary_metric = metrics_result.get("accuracy", 0)
+                y_proba = pipe.predict_proba(X_test) if hasattr(pipe, "predict_proba") else None
+                metrics_result = metrics.classification_metrics(
+                    y_test, y_pred, y_proba=y_proba, classes=getattr(pipe, "classes_", None)
+                )
             else:
                 metrics_result = metrics.regression_metrics(y_test, y_pred)
-                primary_metric = metrics_result.get("r2", 0)
+            primary_metric = metrics_result[metrics.primary_metric_name(self.task, metrics_result)]
 
             # Cross-validation si demandé
             cv_score = None
@@ -165,7 +167,7 @@ class ModelComparator:
                     cv_scores = cross_val_score(
                         pipe, X_train, y_train,
                         cv=cv_folds,
-                        scoring='accuracy' if self.task == "classification" else 'r2'
+                        scoring=self._cv_scoring(y_train)
                     )
                     cv_score = cv_scores.mean()
                 except Exception as e:
@@ -202,6 +204,18 @@ class ModelComparator:
                 "status": "failed",
                 "error": str(e)
             }
+
+    def _cv_scoring(self, y_train: pd.Series) -> str:
+        """Score de validation croisée cohérent avec la métrique principale."""
+        if self.task != "classification":
+            return "r2"
+        return "roc_auc" if y_train.nunique() == 2 else "roc_auc_ovr_weighted"
+
+    def primary_metric_column(self, results_df: pd.DataFrame) -> str:
+        """Colonne du tableau de résultats qui sert à classer les modèles."""
+        if self.task == "classification":
+            return "ROC_AUC" if "ROC_AUC" in results_df.columns else "ACCURACY"
+        return "R2"
 
     def compare_models(
         self,
@@ -314,10 +328,9 @@ class ModelComparator:
         df = pd.DataFrame(rows)
 
         # Trier par métrique principale
-        if self.task == "classification" and "ACCURACY" in df.columns:
-            df = df.sort_values("ACCURACY", ascending=False)
-        elif self.task == "regression" and "R2" in df.columns:
-            df = df.sort_values("R2", ascending=False)
+        sort_col = self.primary_metric_column(df)
+        if sort_col in df.columns:
+            df = df.sort_values(sort_col, ascending=False)
 
         return df.reset_index(drop=True)
 
@@ -331,10 +344,9 @@ class ModelComparator:
             return None
 
         # Déterminer la métrique principale
-        if self.task == "classification":
-            metric_col = "ACCURACY" if "ACCURACY" in success_df.columns else success_df.columns[2]
-        else:
-            metric_col = "R2" if "R2" in success_df.columns else success_df.columns[2]
+        metric_col = self.primary_metric_column(success_df)
+        if metric_col not in success_df.columns:
+            metric_col = success_df.columns[2]
 
         # Créer le graphique
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
@@ -589,7 +601,8 @@ def _render_results(comparator: ModelComparator, results_df: pd.DataFrame, targe
     )
 
     if comparator.best_model:
-        st.success(f"**Meilleur modèle** : {comparator.best_model} (Score: {comparator.best_score:.4f})")
+        metric_col = comparator.primary_metric_column(results_df)
+        st.success(f"**Meilleur modèle** : {comparator.best_model} ({metric_col} : {comparator.best_score:.4f})")
 
     st.markdown("### Visualisations")
     tab1, tab2 = st.tabs(["Comparaison", "Heatmap"])

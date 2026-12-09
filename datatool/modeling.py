@@ -135,7 +135,7 @@ def run_modeling(df: pd.DataFrame) -> None:
             score_value = None
 
             # Essayer différentes variantes de noms de colonnes
-            possible_score_cols = ['ACCURACY', 'Accuracy', 'accuracy', 'R2', 'R²', 'r2']
+            possible_score_cols = ['ROC_AUC', 'ACCURACY', 'R2']
             for col in possible_score_cols:
                 if col in comparison_results.columns:
                     score_col = col
@@ -507,7 +507,10 @@ def run_modeling(df: pd.DataFrame) -> None:
 
         # Évaluation (metrics utilitaires)
         if task == "classification":
-            metrics_result = metrics.classification_metrics(y_test, preds)
+            proba_matrix = pipe.predict_proba(X_test) if hasattr(pipe, "predict_proba") else None
+            metrics_result = metrics.classification_metrics(
+                y_test, preds, y_proba=proba_matrix, classes=getattr(pipe, "classes_", None)
+            )
         else:
             metrics_result = metrics.regression_metrics(y_test, preds)
 

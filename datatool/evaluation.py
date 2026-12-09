@@ -106,7 +106,10 @@ def run_evaluation(X_test, y_test):
 
     if is_classification:
         st.write("Classification — métriques :")
-        metrics_result = metrics.classification_metrics(y_test, preds)
+        proba_matrix = model_to_evaluate.predict_proba(X_test) if hasattr(model_to_evaluate, "predict_proba") else None
+        metrics_result = metrics.classification_metrics(
+            y_test, preds, y_proba=proba_matrix, classes=getattr(model_to_evaluate, "classes_", None)
+        )
         metrics_df = pd.DataFrame([metrics_result])
         st.dataframe(metrics_df)
         st.session_state["evaluation_metrics"] = metrics_df
