@@ -171,8 +171,12 @@ def main():
     parser.add_argument("--csv", help="copie locale de freMTPL2freq (sinon téléchargement OpenML)")
     args = parser.parse_args()
 
-    logging.getLogger("streamlit").setLevel(logging.ERROR)
     warnings.filterwarnings("ignore")
+    # Les modules de l'application appellent Streamlit : hors de « streamlit run », ces
+    # appels n'affichent rien ; on masque les avertissements correspondants.
+    for nom in list(logging.root.manager.loggerDict):
+        if nom.startswith("streamlit"):
+            logging.getLogger(nom).setLevel(logging.ERROR)
     SORTIE.mkdir(parents=True, exist_ok=True)
 
     df = charger(args.csv)
