@@ -16,7 +16,7 @@ from datatool import (
 from datatool.error_handler import initialize_error_handling, safe_execute
 from datatool.validators import validate_dataframe, validate_session_state
 
-APP_VERSION = "2.2.1"
+APP_VERSION = "2.3.0"
 CSS_FILE = Path(__file__).parent / "datatool" / "assets" / "style.css"
 SECTIONS = [
     "Chargement",
@@ -79,7 +79,7 @@ section = st.sidebar.radio(
 st.sidebar.markdown("---")
 st.sidebar.markdown("### Guide Rapide")
 if section == "Analyse Exploratoire":
-    st.sidebar.info("**Analysez vos données prétraitées** avec des graphiques bivariés et indicateurs actuariels")
+    st.sidebar.info("**Analysez vos données prétraitées** avec des graphiques bivariés et indicateurs de distribution")
 elif section == "Comparaison de Modèles":
     st.sidebar.info("**Commencez ici** pour explorer plusieurs modèles automatiquement")
 elif section == "Affinage de Modèle":
@@ -227,7 +227,7 @@ elif section == "Analyse Exploratoire":
 
     Cette section vous permet de :
     - Analyser les relations entre variables avec des graphiques bivariés intelligents
-    - Calculer des indicateurs actuariels (distribution, outliers, corrélations)
+    - Calculer des indicateurs de distribution (asymétrie, aplatissement, normalité, outliers, corrélations)
     - Comprendre vos données avant la modélisation
     - Obtenir des recommandations basées sur les patterns détectés
 

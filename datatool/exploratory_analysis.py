@@ -1,4 +1,4 @@
-"""Analyse exploratoire avancée : analyses bivariées, indicateurs actuariels, outliers."""
+"""Analyse exploratoire avancée : analyses bivariées, indicateurs de distribution, outliers."""
 
 from __future__ import annotations
 
@@ -141,13 +141,20 @@ def quanti_vs_quanti_analysis(df: pd.DataFrame, var1: str, var2: str, method: st
     return fig
 
 
-def calculate_actuarial_indicators(df: pd.DataFrame, numerical_vars: List[str]) -> pd.DataFrame:
-    """Calcule les indicateurs actuariels pour les variables numériques."""
+def calculate_distribution_indicators(df: pd.DataFrame, numerical_vars: List[str]) -> pd.DataFrame:
+    """
+    Indicateurs de distribution des variables numériques : tendance centrale,
+    dispersion (dont coefficient de variation), asymétrie, aplatissement, test de
+    normalité de Shapiro-Wilk et part de valeurs hors des bornes de Tukey (IQR).
+    Les valeurs manquantes sont ignorées ; une variable entièrement vide est omise.
+    """
 
     indicators = []
 
     for var in numerical_vars:
         data = df[var].dropna()
+        if data.empty:
+            continue
 
         # Statistiques descriptives de base
         stats_dict = {
@@ -168,7 +175,7 @@ def calculate_actuarial_indicators(df: pd.DataFrame, numerical_vars: List[str]) 
                 shapiro_stat, shapiro_p = stats.shapiro(data[:5000])  # Limite à 5000 échantillons
                 stats_dict['Shapiro_p'] = shapiro_p
                 stats_dict['Normalité'] = 'Oui' if shapiro_p > 0.05 else 'Non'
-            except:
+            except ValueError:
                 stats_dict['Normalité'] = 'Test échoué'
 
         # Détection d'outliers
@@ -338,12 +345,12 @@ def exploratory_analysis_interface(df: pd.DataFrame) -> None:
 
         st.plotly_chart(fig, width="stretch")
 
-    # Indicateurs actuariels
+    # Indicateurs de distribution
     if var_types['numerical']:
-        st.markdown("### Indicateurs Actuariels")
+        st.markdown("### Indicateurs de distribution")
 
         st.markdown("##### Statistiques descriptives avancées")
-        indicators_df = calculate_actuarial_indicators(df, var_types['numerical'])
+        indicators_df = calculate_distribution_indicators(df, var_types['numerical'])
         st.dataframe(indicators_df, width="stretch")
 
         st.markdown("##### Détection d'outliers")

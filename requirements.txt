@@ -1,28 +1,30 @@
+# Versions figées, installation vérifiée sous Python 3.13 (version du déploiement).
+
 # Interface
-streamlit>=1.50
+streamlit==1.68.0
 
 # Données
-pandas>=2.0
-numpy>=1.24
-openpyxl>=3.1        # lecture des fichiers Excel
-xlsxwriter>=3.1      # export Excel des données corrigées
+pandas==2.3.3
+numpy==2.3.5
+openpyxl==3.1.5        # lecture des fichiers Excel
+xlsxwriter==3.3.5      # export Excel des données corrigées
 
 # Machine learning
-scikit-learn>=1.3
-category_encoders>=2.6
-joblib>=1.3
-shap                 # interprétabilité (évaluation avancée)
+scikit-learn==1.10.0
+category-encoders==2.13.0
+joblib==1.6.0
+shap==0.54.1           # interprétabilité (évaluation avancée)
 
 # Visualisation
-matplotlib>=3.7
-seaborn>=0.12
-plotly>=5.0
+matplotlib==3.10.0
+seaborn==0.13.2
+plotly==7.2.0
 
 # Statistiques
-scipy>=1.11
-statsmodels>=0.14    # droites de tendance (trendline="ols")
+scipy==1.16.3
+statsmodels==0.15.0    # droites de tendance (trendline="ols")
 
 # Profiling
-ydata-profiling>=4.5,<5
+ydata-profiling==4.18.4
 # ydata-profiling importe encore pkg_resources, supprimé de setuptools>=81
-setuptools>=68,<81
+setuptools==80.10.2

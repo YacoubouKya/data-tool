@@ -67,48 +67,59 @@ def shap_analysis(model, X_test, feature_names=None, max_display=20):
             st.error(f"Erreur lors de l'analyse SHAP : {str(e)}")
             return None, None
 
-def decile_analysis(y_true, y_pred, y_pred_proba=None, task_type="classification"):
+def classification_decile_table(y_true, y_pred_proba, positive_class) -> pd.DataFrame:
+    """
+    Tableau par décile de probabilité prédite (décile 0 = probabilités les plus faibles).
+
+    y_pred_proba est la probabilité de `positive_class` (colonne 1 de predict_proba,
+    soit `model.classes_[1]`). Le taux de positifs observé compare donc la même classe
+    que la probabilité, ce qui permet de lire la calibration décile par décile.
+    """
+    df_analysis = pd.DataFrame({
+        "true_numeric": (np.asarray(y_true) == positive_class).astype(int),
+        "pred_proba": np.asarray(y_pred_proba, dtype=float),
+    })
+    df_analysis["decile"] = pd.qcut(df_analysis["pred_proba"], 10, labels=False, duplicates="drop")
+
+    decile_stats = df_analysis.groupby("decile").agg(
+        Nb_observations=("true_numeric", "count"),
+        Nb_positifs=("true_numeric", "sum"),
+        Taux_positif_reel=("true_numeric", "mean"),
+        Probabilite_moyenne=("pred_proba", "mean"),
+        Prob_min=("pred_proba", "min"),
+        Prob_max=("pred_proba", "max"),
+    )
+    return decile_stats.round(4)
+
+
+def regression_decile_table(y_true, y_pred) -> pd.DataFrame:
+    """Tableau par décile de valeur prédite : moyennes observées, prédites et erreur absolue."""
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
+    df_analysis = pd.DataFrame({
+        "true": y_true,
+        "pred": y_pred,
+        "error": np.abs(y_true - y_pred),
+    })
+    df_analysis["decile"] = pd.qcut(df_analysis["pred"], 10, labels=False, duplicates="drop")
+
+    decile_stats = df_analysis.groupby("decile").agg({
+        "true": ["mean", "std"],
+        "pred": ["mean", "std"],
+        "error": ["mean", "std"],
+    }).round(4)
+    decile_stats.columns = ["Vrai_moyenne", "Vrai_std", "Pred_moyenne", "Pred_std",
+                            "Erreur_moyenne", "Erreur_std"]
+    return decile_stats
+
+
+def decile_analysis(y_true, y_pred, y_pred_proba=None, task_type="classification", positive_class=None):
     """Analyse par déciles des performances du modèle"""
 
     try:
-        if task_type == "classification" and y_pred_proba is not None:
+        if task_type == "classification" and y_pred_proba is not None and positive_class is not None:
             # Classification : analyser par déciles de probabilité
-            df_analysis = pd.DataFrame({
-                'true': y_true,
-                'pred_proba': y_pred_proba,
-                'pred': y_pred
-            })
-
-            # Découper en déciles
-            df_analysis['decile'] = pd.qcut(df_analysis['pred_proba'], 10, labels=False, duplicates='drop')
-
-            # Convertir les labels en numérique pour le calcul
-            # Gérer le cas où y_true peut être textuel
-            try:
-                # Si les labels sont textuels, les convertir en binaire (positif/négatif)
-                unique_labels = df_analysis['true'].unique()
-                if len(unique_labels) == 2:
-                    # Cas binaire : convertir en 0/1
-                    label_map = {unique_labels[0]: 0, unique_labels[1]: 1}
-                    df_analysis['true_numeric'] = df_analysis['true'].map(label_map)
-                else:
-                    # Cas multi-classe : utiliser LabelEncoder
-                    from sklearn.preprocessing import LabelEncoder
-                    le = LabelEncoder()
-                    df_analysis['true_numeric'] = le.fit_transform(df_analysis['true'])
-            except:
-                # En cas d'erreur, créer une colonne binaire simple
-                df_analysis['true_numeric'] = (df_analysis['true'] == df_analysis['true'].iloc[0]).astype(int)
-
-            # Calculer les métriques par décile
-            decile_stats = df_analysis.groupby('decile').agg({
-                'true': ['count'],  # Juste le count pour les labels originaux
-                'true_numeric': ['sum', 'mean'],  # Calculs sur la version numérique
-                'pred_proba': ['mean', 'min', 'max']
-            }).round(4)
-
-            decile_stats.columns = ['Nb_observations', 'Nb_positifs', 'Taux_positif_reel',
-                                   'Probabilite_moyenne', 'Prob_min', 'Prob_max']
+            decile_stats = classification_decile_table(y_true, y_pred_proba, positive_class)
 
             st.subheader("Analyse par Déciles (Classification)")
             st.dataframe(decile_stats, width="stretch")
@@ -148,23 +159,7 @@ def decile_analysis(y_true, y_pred, y_pred_proba=None, task_type="classification
 
         else:
             # Régression : analyser par déciles de valeurs prédites
-            df_analysis = pd.DataFrame({
-                'true': y_true,
-                'pred': y_pred,
-                'error': np.abs(y_true - y_pred)
-            })
-
-            df_analysis['decile'] = pd.qcut(df_analysis['pred'], 10, labels=False, duplicates='drop')
-
-            decile_stats = df_analysis.groupby('decile').agg({
-                'true': ['mean', 'std'],
-                'pred': ['mean', 'std'],
-                'error': ['mean', 'std']
-            }).round(4)
-
-            decile_stats.columns = ['Vrai_moyenne', 'Vrai_std',
-                                   'Pred_moyenne', 'Pred_std',
-                                   'Erreur_moyenne', 'Erreur_std']
+            decile_stats = regression_decile_table(y_true, y_pred)
 
             st.subheader("Analyse par Déciles (Régression)")
             st.dataframe(decile_stats, width="stretch")
@@ -313,15 +308,17 @@ def run_advanced_evaluation(model, X_test, y_test, task_type="classification"):
             return
 
         y_pred_proba = None
+        positive_class = None
         if hasattr(model, "predict_proba") and task_type == "classification":
             try:
                 y_pred_proba = model.predict_proba(X_test)[:, 1]
+                positive_class = model.classes_[1]
             except Exception as e:
                 st.warning(f"Erreur lors du calcul des probabilités : {str(e)}")
 
         # SECTION 1: Analyse par déciles (automatique)
         st.markdown("### Analyse par Déciles")
-        decile_analysis(y_test, y_pred, y_pred_proba, task_type)
+        decile_analysis(y_test, y_pred, y_pred_proba, task_type, positive_class)
 
         st.markdown("---")
 
