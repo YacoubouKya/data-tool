@@ -23,9 +23,11 @@ jobs:
       - name: Installation des dépendances
         run: pip install -r requirements-dev.txt
       - name: Démonstration
-        run: python scripts/demo_fremtpl2.py
+        run: python scripts/demo_fremtpl2.py 2> >(grep -v "ScriptRunContext" >&2)
       - name: Écart avec les résultats versionnés
         run: git diff --stat -- docs/resultats_demo/ && git diff -- docs/resultats_demo/resume.md
+      - name: Archive des résultats dans le journal (copie exacte, décodable avec base64 -d | tar xz)
+        run: tar cz -C docs resultats_demo | base64 -w 0 && echo
       - uses: actions/upload-artifact@v4
         with:
           name: resultats_demo
